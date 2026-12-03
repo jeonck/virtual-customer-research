@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가상 고객 리서치 — Nemotron Personas Korea</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#666; --line:#e5e5e5; --accent:#0b5fff; --warn-bg:#fff8e6; --warn-border:#e6c200; --card:#fafafa; }
+  * { box-sizing:border-box; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR",sans-serif; color:var(--ink); max-width:880px; margin:0 auto; padding:24px 16px 64px; line-height:1.6; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:28px 0 8px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  h3 { font-size:15px; margin:16px 0 4px; }
+  p, li { font-size:15px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .warn { background:var(--warn-bg); border:1px solid var(--warn-border); border-radius:8px; padding:12px 14px; font-size:14px; margin:16px 0; }
+  .lang { text-align:right; margin-bottom:8px; }
+  .lang button { background:none; border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; font-size:13px; }
+  .lang button.active { border-color:var(--accent); color:var(--accent); }
+  form { display:grid; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  label { font-size:13px; color:var(--muted); display:block; margin-bottom:2px; }
+  input[type=text], input[type=number], textarea, select { width:100%; padding:8px 10px; font-size:15px; border:1px solid var(--line); border-radius:6px; font-family:inherit; }
+  textarea { min-height:64px; resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button.run { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:12px; font-size:16px; cursor:pointer; }
+  button.run:disabled { opacity:.55; cursor:wait; }
+  .bar-row { display:grid; grid-template-columns:220px 1fr 64px; gap:8px; align-items:center; font-size:14px; margin:4px 0; }
+  .bar-track { background:#eee; border-radius:4px; height:14px; overflow:hidden; }
+  .bar-fill { background:var(--accent); height:100%; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; }
+  th { background:var(--card); }
+  .card { border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:8px 0; background:#fff; }
+  .card .stars { color:#d48800; font-weight:700; }
+  .card .who { color:var(--muted); font-size:13px; }
+  .tag { display:inline-block; font-size:12px; border:1px solid var(--line); border-radius:20px; padding:2px 10px; margin:2px 4px 2px 0; color:var(--muted); }
+  .hidden { display:none; }
+  #status { color:var(--muted); font-size:14px; min-height:20px; }
+  .quote { border-left:3px solid var(--line); padding-left:12px; color:#333; font-size:14px; margin:6px 0; }
+  footer { margin-top:40px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:12px; }
+</style>
+</head>
+<body>
+<div class="lang">
+  <button id="btn-ko" class="active" onclick="setLang('ko')">한국어</button>
+  <button id="btn-en" onclick="setLang('en')">English</button>
+</div>
+
+<h1 data-i18n="title">가상 고객 리서치</h1>
+<p class="sub" data-i18n="subtitle">NVIDIA Nemotron Personas Korea — 실제 한국 인구 분포 기반 합성 페르소나 100만 명에게 출시 전에 물어봅니다. 핵심 질문은 하나: “왜 구매하지 않을 건가요?”</p>
+
+<div class="warn" id="mode-banner" data-i18n="demo_banner">데모 모드 — 아래 결과는 페르소나 속성에서 템플릿으로 생성한 것이며, 실제 LLM 답변이나 실제 소비자 의견이 아닙니다. 라이브 모드(Claude Haiku)는 API 키가 필요합니다.</div>
+
+<form id="product-form" onsubmit="return runInterview(event)">
+  <div>
+    <label for="p-name" data-i18n="f_name">제품 이름</label>
+    <input type="text" id="p-name" value="밥상연구소 밀키트 정기배송">
+  </div>
+  <div>
+    <label for="p-desc" data-i18n="f_desc">제품 설명</label>
+    <textarea id="p-desc">주 3회, 2인분 밀키트 정기배송. 손질된 재료와 레시피 카드가 함께 오고, 조리 시간 15분. 한식 위주 메뉴, 매주 메뉴 변경.</textarea>
+  </div>
+  <div class="row">
+    <div>
+      <label for="p-price" data-i18n="f_price">가격 (원/월)</label>
+      <input type="number" id="p-price" value="59000" min="0" step="1000">
+    </div>
+    <div>
+      <label for="p-target" data-i18n="f_target">타깃 고객</label>
+      <input type="text" id="p-target" value="바쁜 30–40대 맞벌이 가구, 2인 이상 가구">
+    </div>
+  </div>
+  <div class="row">
+    <div>
+      <label for="p-copy-a" data-i18n="f_copy_a">광고 카피 A (편의형)</label>
+      <input type="text" id="p-copy-a" value="퇴근 후 15분, 따뜻한 집밥 — 손질부터 레시피까지 다 준비했어요">
+    </div>
+    <div>
+      <label for="p-copy-b" data-i18n="f_copy_b">광고 카피 B (정통형)</label>
+      <input type="text" id="p-copy-b" value="엄마 손맛 그대로 — 재료 본연의 맛을 살린 정직한 한식">
+    </div>
+  </div>
+  <div class="row">
+    <div>
+      <label for="p-n" data-i18n="f_n">인터뷰할 가상 고객 수</label>
+      <select id="p-n">
+        <option value="10">10명</option>
+        <option value="20" selected>20명</option>
+        <option value="25">25명 (번들 샘플 전체)</option>
+      </select>
+    </div>
+    <div>
+      <label data-i18n="f_note_label">참고</label>
+      <div style="font-size:13px;color:var(--muted);padding-top:8px;" data-i18n="f_note">기본 제품은 가상 제품입니다. 본인 제품으로 바꿔서 실행해 보세요.</div>
+    </div>
+  </div>
+  <button class="run" id="run-btn" type="submit" data-i18n="run">가상 고객 20명에게 물어보기</button>
+</form>
+
+<p id="status"></p>
+
+<div id="results" class="hidden">
+  <h2 data-i18n="s1">1. 왜 안 살 건가요? — 이의 순위</h2>
+  <div id="ranking"></div>
+  <div id="sample-personas"></div>
+
+  <h2 data-i18n="s2">2. 세그먼트별 분석</h2>
+  <h3 data-i18n="s2_age">연령대별</h3>
+  <div id="by-age"></div>
+  <h3 data-i18n="s2_region">지역별</h3>
+  <div id="by-region"></div>
+
+  <h2 data-i18n="s3">3. 광고 카피 A/B 시뮬레이션</h2>
+  <div id="ab"></div>
+
+  <h2 data-i18n="s4">4. 상세페이지 이탈 요인</h2>
+  <div id="dropoff"></div>
+
+  <h2 data-i18n="s5">5. 예상 부정 리뷰</h2>
+  <div id="reviews"></div>
+
+  <h2 data-i18n="s6">6. 인터뷰 원문 (일부)</h2>
+  <div id="interviews"></div>
+</div>
+
+<footer>
+  <span data-i18n="footer">데이터: nvidia/Nemotron-Personas-Korea (CC BY 4.0, 100만 행 중 25행 번들 샘플). 모든 페르소나는 합성 데이터이며 실존 인물과 무관합니다. 이 도구는 출시 전 가설을 세우는 용도이지, 구매 여부를 예측하는 측정 도구가 아닙니다.</span>
+</footer>
+
+<script>
+const I18N = {
+  ko: {
+    title: "가상 고객 리서치",
+    subtitle: "NVIDIA Nemotron Personas Korea — 실제 한국 인구 분포 기반 합성 페르소나 100만 명에게 출시 전에 물어봅니다. 핵심 질문은 하나: “왜 구매하지 않을 건가요?”",
+    demo_banner: "데모 모드 — 아래 결과는 페르소나 속성에서 템플릿으로 생성한 것이며, 실제 LLM 답변이나 실제 소비자 의견이 아닙니다. 라이브 모드(Claude Haiku)는 API 키가 필요합니다.",
+    f_name: "제품 이름", f_desc: "제품 설명", f_price: "가격 (원/월)", f_target: "타깃 고객",
+    f_copy_a: "광고 카피 A (편의형)", f_copy_b: "광고 카피 B (정통형)", f_n: "인터뷰할 가상 고객 수",
+    f_note_label: "참고", f_note: "기본 제품은 가상 제품입니다. 본인 제품으로 바꿔서 실행해 보세요.",
+    run: "가상 고객 20명에게 물어보기",
+    s1: "1. 왜 안 살 건가요? — 이의 순위", s2: "2. 세그먼트별 분석", s2_age: "연령대별", s2_region: "지역별",
+    s3: "3. 광고 카피 A/B 시뮬레이션", s4: "4. 상세페이지 이탈 요인", s5: "5. 예상 부정 리뷰", s6: "6. 인터뷰 원문 (일부)",
+    footer: "데이터: nvidia/Nemotron-Personas-Korea (CC BY 4.0, 100만 행 중 25행 번들 샘플). 모든 페르소나는 합성 데이터이며 실존 인물과 무관합니다. 이 도구는 출시 전 가설을 세우는 용도이지, 구매 여부를 예측하는 측정 도구가 아닙니다.",
+    running: "가상 고객에게 물어보는 중…", done: n => `${n}명의 가상 고객 인터뷰 완료.`,
+    err: "실행 실패: ", people: "명", winner: "승자", mean: "평균",
+    top_objection: "최다 이의", page_spot: "확인할 지점"
+  },
+  en: {
+    title: "Virtual Customer Research",
+    subtitle: "NVIDIA Nemotron Personas Korea — ask 1M synthetic personas grounded in real Korean demographics before launch. One core question: “Why would you NOT buy?”",
+    demo_banner: "Demo mode — results below are template-generated from persona attributes, NOT real LLM answers or real consumer opinions. Live mode (Claude Haiku) needs an API key.",
+    f_name: "Product name", f_desc: "Product description", f_price: "Price (KRW/month)", f_target: "Target customer",
+    f_copy_a: "Ad copy A (convenience)", f_copy_b: "Ad copy B (authentic)", f_n: "Virtual customers to interview",
+    f_note_label: "Note", f_note: "The default product is fictional. Replace it with your own product.",
+    run: "Ask 20 virtual customers",
+    s1: "1. Why would they NOT buy? — objection ranking", s2: "2. Segment breakdown", s2_age: "By age band", s2_region: "By region",
+    s3: "3. Ad-copy A/B simulation", s4: "4. Detail-page drop-off factors", s5: "5. Predicted negative reviews", s6: "6. Interview excerpts",
+    footer: "Data: nvidia/Nemotron-Personas-Korea (CC BY 4.0, 25-row bundled sample of 1M rows). All personas are synthetic and unrelated to real persons. This tool builds pre-launch hypotheses; it does not predict purchase behaviour.",
+    running: "Asking virtual customers…", done: n => `Interviewed ${n} virtual customers.`,
+    err: "Failed: ", people: " people", winner: "Winner", mean: "mean",
+    top_objection: "Top objection", page_spot: "Check at"
+  }
+};
+let LANG = "ko";
+function setLang(l) {
+  LANG = l;
+  document.documentElement.lang = l;
+  document.getElementById("btn-ko").classList.toggle("active", l === "ko");
+  document.getElementById("btn-en").classList.toggle("active", l === "en");
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (I18N[l][k] !== undefined && typeof I18N[l][k] === "string") el.textContent = I18N[l][k];
+  });
+  const n = parseInt(document.getElementById("p-n").value, 10);
+  document.getElementById("run-btn").textContent = l === "ko" ? `가상 고객 ${n}명에게 물어보기` : `Ask ${n} virtual customers`;
+}
+document.getElementById("p-n").addEventListener("change", e => {
+  const n = e.target.value;
+  document.getElementById("run-btn").textContent = LANG === "ko" ? `가상 고객 ${n}명에게 물어보기` : `Ask ${n} virtual customers`;
+});
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function barRow(label, count, total) {
+  const pct = total ? Math.round(count / total * 100) : 0;
+  return `<div class="bar-row"><span>${esc(label)}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span>${count}${I18N[LANG].people} (${pct}%)</span></div>`;
+}
+function segTable(rows) {
+  let h = `<table><tr><th>${LANG === "ko" ? "세그먼트" : "Segment"}</th><th>n</th><th>${I18N[LANG].top_objection}</th><th>${LANG === "ko" ? "건수" : "Count"}</th></tr>`;
+  for (const r of rows) h += `<tr><td>${esc(r.segment)}</td><td>${r.n}</td><td>${esc(r.top_objection_label)}</td><td>${r.top_objection_count}</td></tr>`;
+  return h + "</table>";
+}
+async function runInterview(ev) {
+  ev.preventDefault();
+  const btn = document.getElementById("run-btn");
+  const status = document.getElementById("status");
+  btn.disabled = true;
+  status.textContent = I18N[LANG].running;
+  const n = parseInt(document.getElementById("p-n").value, 10);
+  const body = {
+    product: {
+      name: document.getElementById("p-name").value,
+      description: document.getElementById("p-desc").value,
+      price_krw: parseInt(document.getElementById("p-price").value, 10),
+      target: document.getElementById("p-target").value,
+      ad_copy_a: document.getElementById("p-copy-a").value,
+      ad_copy_b: document.getElementById("p-copy-b").value
+    },
+    n, seed: 7
+  };
+  try {
+    const res = await fetch("/api/interview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    const r = await res.json();
+    status.textContent = I18N[LANG].done(r.n_personas);
+    document.getElementById("results").classList.remove("hidden");
+    document.getElementById("ranking").innerHTML = r.objection_ranking.map(x => barRow(x.label, x.count, r.n_personas)).join("");
+    document.getElementById("sample-personas").innerHTML =
+      `<p style="color:var(--muted);font-size:13px;">${LANG === "ko" ? "인터뷰한 가상 고객(익명): " : "Interviewed personas (anonymous): "}` +
+      r.interviews.map(iv => `<span class="tag">${esc(iv.persona_label)}</span>`).join("") + "</p>";
+    document.getElementById("by-age").innerHTML = segTable(r.segments.by_age_band);
+    document.getElementById("by-region").innerHTML = segTable(r.segments.by_region);
+    const ab = r.ab_test;
+    let abHtml = `<table><tr><th>${LANG === "ko" ? "카피" : "Variant"}</th><th>${LANG === "ko" ? "내용" : "Copy"}</th><th>${I18N[LANG].mean}</th></tr>`
+      + `<tr><td>A — ${esc(ab.variant_a.title)}</td><td>${esc(ab.variant_a.copy)}</td><td>${ab.overall.mean_a}</td></tr>`
+      + `<tr><td>B — ${esc(ab.variant_b.title)}</td><td>${esc(ab.variant_b.copy)}</td><td>${ab.overall.mean_b}</td></tr></table>`
+      + `<p>${I18N[LANG].winner}: <b>${ab.overall.winner}</b> — ${esc(ab.note)}</p>`
+      + `<h3>${LANG === "ko" ? "연령대별" : "By age band"}</h3>` + segTableAB(ab.by_age_band)
+      + `<h3>${LANG === "ko" ? "지역별" : "By region"}</h3>` + segTableAB(ab.by_region);
+    document.getElementById("ab").innerHTML = abHtml;
+    document.getElementById("dropoff").innerHTML = r.dropoff_factors.map(d =>
+      `<div class="card"><b>${esc(d.title)}</b> (${Math.round(d.share * 100)}%)<br>${esc(d.detail)}<br><span class="who">${I18N[LANG].page_spot}: ${esc(d.page_spot)}</span></div>`).join("");
+    document.getElementById("reviews").innerHTML = r.negative_reviews.map(v =>
+      `<div class="card"><span class="stars">${"★".repeat(v.stars)}${"☆".repeat(5 - v.stars)}</span> <b>${esc(v.title)}</b><br>${esc(v.body)}<br><span class="who">${esc(v.persona_label)} · ${esc(v.objection_label)} · ${LANG === "ko" ? "템플릿 생성 예상 리뷰" : "template-generated predicted review"}</span></div>`).join("");
+    document.getElementById("interviews").innerHTML = r.interviews.slice(0, 6).map(iv =>
+      `<div class="card"><span class="who">${esc(iv.persona_label)} — ${esc(iv.primary.label)}</span><div class="quote">${esc(iv.primary.reason)}</div></div>`).join("");
+    document.getElementById("mode-banner").textContent = r.mode === "demo" ? I18N[LANG].demo_banner :
+      (LANG === "ko" ? `라이브 모드 — Claude Haiku(${esc(r.generated_by)})가 페르소나 입장에서 답한 결과입니다. 실제 소비자 의견이 아닙니다.` : `Live mode — answered by Claude Haiku (${esc(r.generated_by)}) in each persona's voice. Not real consumer opinions.`);
+  } catch (e) {
+    status.textContent = I18N[LANG].err + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+  return false;
+}
+function segTableAB(rows) {
+  let h = `<table><tr><th>${LANG === "ko" ? "세그먼트" : "Segment"}</th><th>n</th><th>A ${I18N[LANG].mean}</th><th>B ${I18N[LANG].mean}</th><th>${I18N[LANG].winner}</th></tr>`;
+  for (const r of rows) h += `<tr><td>${esc(r.segment)}</td><td>${r.n}</td><td>${r.mean_a}</td><td>${r.mean_b}</td><td>${r.winner}</td></tr>`;
+  return h + "</table>";
+}
+fetch("/api/health").then(r => r.json()).then(h => {
+  if (h.mode === "live") document.getElementById("mode-banner").textContent =
+    LANG === "ko" ? "라이브 모드 — Claude Haiku가 페르소나 입장에서 직접 답합니다. API 키가 설정되어 있습니다." : "Live mode — Claude Haiku answers in each persona's voice. API key is configured.";
+}).catch(() => {});
+</script>
+</body>
+</html>

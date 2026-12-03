@@ -1,0 +1,8 @@
+# Core dependencies (verified 2026-12-03).
+# fastapi + uvicorn: web UI + JSON API. httpx: live HF sampling.
+# anthropic 2.x: live interviews with Claude Haiku 5.5 (claude-haiku-5-5).
+# Demo mode uses none of the network clients — fastapi/uvicorn only.
+fastapi>=0.115
+uvicorn[standard]>=0.30
+httpx>=0.27
+anthropic>=2,<3
